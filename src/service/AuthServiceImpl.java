@@ -8,23 +8,33 @@ import exceptions.LoginException;
 import interfaces.AuthService;
 import utils.Database;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.UUID;
 
 public class AuthServiceImpl implements AuthService {
     private final ArrayList<User> usersDatabase = Database.usersDb;
     {
-        usersDatabase.add(
-                new User(
-                        UUID.randomUUID(),
-                        "Admin",
-                        "+998999999999",
-                        null,
-                        UserType.ADMIN,
-                        null,
-                        "ea1202"
-                )
+        User admin = new User(
+                UUID.randomUUID(),
+                "Admin",
+                "+998999999999",
+                null,
+                UserType.ADMIN,
+                null,
+                "ea1202"
         );
+        User defaulUser = new User(
+                UUID.randomUUID(),
+                "John Doe",
+                "+998771234567",
+                BigDecimal.valueOf(10000000),
+                UserType.USER,
+                null,
+                "ea1202"
+        );
+        usersDatabase.add(admin);
+        usersDatabase.add(defaulUser);
     }
     @Override
     public User login(String phoneNumber, String password) {

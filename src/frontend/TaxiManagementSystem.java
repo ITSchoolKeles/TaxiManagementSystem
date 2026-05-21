@@ -2,16 +2,14 @@ package frontend;
 
 import classes.City;
 import classes.Region;
+import classes.Travel;
 import classes.User;
 import enums.Car;
+import enums.TravelStatus;
 import enums.UserType;
 import exceptions.*;
-import interfaces.AuthService;
-import interfaces.CityService;
-import interfaces.RegionService;
-import service.AuthServiceImpl;
-import service.CityServiceImpl;
-import service.RegionServiceImpl;
+import interfaces.*;
+import service.*;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -24,6 +22,8 @@ public class TaxiManagementSystem {
     private static final AuthService authService = new AuthServiceImpl();
     private static final RegionService regionService = new RegionServiceImpl();
     private static final CityService cityService = new CityServiceImpl();
+    private static final UserService userService = new UserServiceImpl();
+    private static final TravelService travelService = new TravelServiceImpl();
     private static User currentUser = null;
 
     public static void main(String[] args) {
@@ -75,6 +75,7 @@ public class TaxiManagementSystem {
             currentUser = authService.login(phoneNumber, password);
         } catch (InvalidInputException | LoginException e) {
             System.err.println(e.getMessage());
+            return;
         }
         System.out.println("Login muvaffaqqiyatli amalga oshirildi");
 
@@ -86,6 +87,93 @@ public class TaxiManagementSystem {
     }
 
     private static void userDashboard() {
+
+        displayUserDashboardMenu();
+    }
+
+    public static void displayUserDashboardMenu() {
+        boolean isInDashboard = true;
+        while (isInDashboard) {
+            System.out.println("------------------------------------------");
+            System.out.println("|       User Dashboard menusiga xushkelibsiz       |");
+            System.out.println("------------------------------------------");
+
+            System.out.println("1. Sayohat qilish");
+            System.out.println("2. Sayohat tarixi");
+            System.out.println("3. Davom etaydigan sayohatlar");
+            System.out.println("4. Balansni boshqarish");
+            System.out.println("5. Profil");
+            System.out.println("0. Ortqa qaytish");
+
+            int userMenuNumber = getMenuNumberInSafeWay("User dashboard menu raqamini kiriting");
+
+            switch (userMenuNumber) {
+                case 1 -> travel();
+                case 2 -> travelHistory();
+                case 3 -> ongoingTravel();
+                case 4 -> balanceManagement();
+                case 5 -> profile();
+                case 0 -> {
+                    isInDashboard = false;
+                }
+            }
+        }
+
+    }
+
+    private static void balanceManagement() {
+    }
+
+    private static void ongoingTravel() {
+
+    }
+
+    private static void travel() {
+        if(!currentUser.isAvailable()){
+            System.out.println("Sizda davom etayotgan sayohat mavjud, yangi sayohat boshlash uchun avvalgi sayohatni yakunlashingiz kerak");
+            return;
+        }
+        // Regionni tanlashi kerak
+
+        Region region = getRegion();
+
+        ArrayList<City> regionCities = region.getCities();
+
+        // Shu regiondan qaysi shaharda ekanligini tanlash
+        for (int i = 0; i < regionCities.size(); i++) {
+            System.out.println((i + 1) + ". " + regionCities.get(i).getName());
+        }
+        int fromCityNumber = getMenuNumberInSafeWay("Turgan shaharni tanlang: ");
+        City fromCity = regionCities.get(fromCityNumber - 1);
+
+        // Qaysi shaharga borishni tanlash
+        int toCityNumber = getMenuNumberInSafeWay("Boraydigan shaharni tanlang: ");
+        for (int i = 0; i < regionCities.size(); i++) {
+            if (!regionCities.get(i).getName().equals(fromCity.getName())) {
+                System.out.println((i + 1) + ". " + regionCities.get(i).getName());
+            }
+        }
+        City toCity = regionCities.get(toCityNumber - 1);
+
+        // Available bo'lgan driverni tanlash
+        ArrayList<User> availableDrivers = userService.getAvailableDrivers();
+        for(int i = 0; i < availableDrivers.size(); i++){
+            System.out.println((i + 1) + ". " + availableDrivers.get(i).getFullName() + " - " + availableDrivers.get(i).getCar() + " - " + availableDrivers.get(i).getCar().getCarClass());
+        }
+        int choosenDriverNumber = getMenuNumberInSafeWay("Bo'sh bo'lgan haydovchini birini tanlang: ");
+         User chosenDriver = availableDrivers.get(choosenDriverNumber - 1);
+
+         // Travel yaratish
+        Travel newTravel = new Travel();
+        newTravel.setFrom(fromCity);
+        newTravel.setTo(toCity);
+        newTravel.setDriver(chosenDriver);
+        newTravel.setTraveler(currentUser);
+        newTravel.setStatus(TravelStatus.IN_PROGRESS);
+
+        // Travelni qo'shish va backend bilan bog'lash
+        travelService.create(newTravel);
+
     }
 
     private static void driverDashboard() {
@@ -323,23 +411,23 @@ public class TaxiManagementSystem {
     }
 
     private static void editCity() {
-         ArrayList<City> allCities = cityService.getCities();
+        ArrayList<City> allCities = cityService.getCities();
 
-         for(int i = 0; i < allCities.size(); i++) {
-             System.out.println((i +1) + "." + allCities.get(i).getRegion().getName() + "---" + allCities.get(i).getName());
-         }
-         int cityNumber = getMenuNumberInSafeWay("Tegishli shaharlardan birini tanlang: ");
-         City city = allCities.get(cityNumber - 1);
+        for (int i = 0; i < allCities.size(); i++) {
+            System.out.println((i + 1) + "." + allCities.get(i).getRegion().getName() + "---" + allCities.get(i).getName());
+        }
+        int cityNumber = getMenuNumberInSafeWay("Tegishli shaharlardan birini tanlang: ");
+        City city = allCities.get(cityNumber - 1);
 
         System.out.print("Yangi shahar nomini kiriting -> ");
         String updatedCityName = textScanner.nextLine();
 
-        if(updatedCityName.equalsIgnoreCase(city.getName())){
+        if (updatedCityName.equalsIgnoreCase(city.getName())) {
             return;
         }
-        try{
+        try {
             cityService.editCity(city.getId(), updatedCityName);
-        }catch(DataNotFound | DataAlreadyException | InvalidInputException e){
+        } catch (DataNotFound | DataAlreadyException | InvalidInputException e) {
             System.err.println(e.getMessage());
             return;
         }
@@ -353,12 +441,12 @@ public class TaxiManagementSystem {
         System.out.print("Yangi region nomini kiriting -> ");
         String updatedName = textScanner.nextLine();
 
-        if(updatedName.equalsIgnoreCase(region.getName())) {
+        if (updatedName.equalsIgnoreCase(region.getName())) {
             return;
         }
-        try{
+        try {
             regionService.editRegion(region.getId(), updatedName);
-        }catch (DataAlreadyException | DataNotFound | InvalidInputException e){
+        } catch (DataAlreadyException | DataNotFound | InvalidInputException e) {
             System.err.println(e.getMessage());
             return;
         }
@@ -392,14 +480,14 @@ public class TaxiManagementSystem {
         newCity.setRegion(region);
 
 
-        try{
+        try {
             cityService.addCity(newCity);
-        }catch (InvalidInputException | DataAlreadyException e){
+        } catch (InvalidInputException | DataAlreadyException e) {
             System.err.println(e.getMessage());
             return;
-        };
+        }
+        ;
         System.out.println("Yangi shahar muvaffaqiyatli qo'shildi!");
-
 
 
     }
@@ -409,9 +497,9 @@ public class TaxiManagementSystem {
         System.out.print("Yangi region nomini kiriting -> ");
         String regionName = textScanner.nextLine();
 
-        try{
+        try {
             regionService.addRegion(regionName);
-        }catch (DataAlreadyException | InvalidInputException e){
+        } catch (DataAlreadyException | InvalidInputException e) {
             System.err.println(e.getMessage());
         }
         System.out.println("Region muvafaqqiyatli qo'shildi");
@@ -425,7 +513,7 @@ public class TaxiManagementSystem {
         for (int i = 0; i < regionService.getAllRegions().size(); i++) {
             System.out.println((i + 1) + ". " + regionService.getAllRegions().get(i).getName());
             System.out.println("-----Shaharlari--------");
-            for(int j = 0; j < regionService.getAllRegions().get(i).getCities().size(); j++){
+            for (int j = 0; j < regionService.getAllRegions().get(i).getCities().size(); j++) {
                 System.out.println("\t" + (j + 1) + ". " + regionService.getAllRegions().get(i).getCities().get(j).getName());
             }
         }

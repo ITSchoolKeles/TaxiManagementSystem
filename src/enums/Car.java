@@ -11,4 +11,7 @@ public enum Car {
     Car(CarClass carClass) {
         this.carClass = carClass;
     }
+    public CarClass getCarClass() {
+        return this.carClass;
+    }
 }
