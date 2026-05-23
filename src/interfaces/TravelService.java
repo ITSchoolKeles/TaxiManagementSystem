@@ -10,4 +10,5 @@ public interface TravelService {
     ArrayList<Travel> getTravelHistoryByUserId(UUID userId);
     void cancelTravel(UUID travelId);
     void processPayment(Travel travel);
+    void endTravel(UUID travelId);
 }

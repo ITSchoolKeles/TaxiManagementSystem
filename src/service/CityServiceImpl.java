@@ -14,6 +14,7 @@ import java.util.UUID;
 public class CityServiceImpl implements CityService {
     private final ArrayList<City> citiesDb = Database.citiesDb;
     private final ArrayList<Region> regionsDb = Database.regionsDb;
+
     @Override
     public void addCity(City city) {
         if(city.getName().length() < 3){

@@ -13,21 +13,45 @@ import java.util.UUID;
 
 public class RegionServiceImpl implements RegionService {
     private final ArrayList<Region> regionsDb = Database.regionsDb;
+    private final ArrayList<City> citiesDb = Database.citiesDb;
     {
+
+        Region toshkent = new Region(
+                UUID.randomUUID(),
+                "Toshkent",
+                new ArrayList<>()
+        );
+
         regionsDb.add(
-                new Region(
-                        UUID.randomUUID(),
-                        "Toshkent",
-                        new ArrayList<>()
-                )
+                toshkent
+        );
+        // City d
+        Region samarqand = new Region(
+                UUID.randomUUID(),
+                "Samarqand",
+                new ArrayList<>()
         );
         regionsDb.add(
-                new Region(
-                        UUID.randomUUID(),
-                        "Samarqand",
-                        new ArrayList<>()
-                )
+                samarqand
         );
+        City chilonzor = new City(
+                UUID.randomUUID(),
+                "Chilonzor",
+                toshkent
+        );
+        City olmazor = new City(
+                UUID.randomUUID(),
+                "Olmazor",
+                toshkent
+        );
+        citiesDb.add(
+                chilonzor
+        );
+        citiesDb.add(olmazor);
+        toshkent.getCities().add(chilonzor);
+        toshkent.getCities().add(olmazor);
+
+
 
     }
     @Override
