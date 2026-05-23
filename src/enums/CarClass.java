@@ -12,5 +12,9 @@ public enum CarClass {
      CarClass(BigDecimal farePerSecond) {
         this.farePerSecond = farePerSecond;
      }
+    // Getter
+    public BigDecimal getFarePerSecond() {
+        return farePerSecond;
+    }
 
 }
