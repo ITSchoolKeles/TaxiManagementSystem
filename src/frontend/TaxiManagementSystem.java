@@ -27,6 +27,7 @@ public class TaxiManagementSystem {
     private static User currentUser = null;
 
     public static void main(String[] args) {
+        startTravelMonitor();
         // 1. Authentification ==> register/ login
         // Dashboards ==> admin, user, driver
         // Admin Dashboard ==>
@@ -99,8 +100,8 @@ public class TaxiManagementSystem {
             System.out.println("------------------------------------------");
 
             System.out.println("1. Sayohat qilish");
-            System.out.println("2. Sayohat tarixi");
-            System.out.println("3. Davom etaydigan sayohatlar");
+            System.out.println("2. Sayohat tarixi"); //task 1 IN PROGRESS
+            System.out.println("3. Davom etaydigan sayohatlar"); //task 2 INPROGRESS
             System.out.println("4. Balansni boshqarish");
             System.out.println("5. Profil");
             System.out.println("0. Ortqa qaytish");
@@ -124,8 +125,52 @@ public class TaxiManagementSystem {
     private static void balanceManagement() {
     }
 
-    private static void ongoingTravel() {
+    private static void displayOngoingTravelMenu() {
+        System.out.println("------------------------------------------");
+        System.out.println("|     DAVOM ETAYOTGAN SAYOHAT MENUSI     |");
+        System.out.println("------------------------------------------");
+        System.out.println("1. Sayohat ma'lumotlarini ko'rish");
+        System.out.println("2. Sayohatni bekor qilish");
+        System.out.println("0. Orqaga qaytish");
+    }
 
+    private static void ongoingTravel() {
+        Travel currentTravel = travelService.getOngoingTravelByUserId(currentUser.getId());
+
+        if (currentTravel == null) {
+            System.out.println("Hozirda davom etayotgan sayohatingiz mavjud emas");
+            return;
+        }
+
+        boolean isOngoingActive = true;
+        while (isOngoingActive) {
+            displayOngoingTravelMenu();
+            int choice = getMenuNumberInSafeWay("ongoing travel menu raqamini tanlang");
+
+            switch (choice) {
+                case 1 -> showTravelDetails(currentTravel);
+                case 2 -> {
+                    travelService.cancelTravel(currentTravel.getId());
+                    System.out.println("Sayohat bekor qilindi");
+                    isOngoingActive = false;
+                }
+                case 0 -> isOngoingActive = false;
+            }
+        }
+    }
+
+    private static void showTravelDetails(Travel travel) {
+        System.out.println("------------------------------------------");
+        System.out.println("Yo'nalish: "+travel.getFrom().getName()+" -> "+travel.getTo().getName());
+        System.out.println("Haydovchi: "+travel.getDriver().getFullName());
+
+        long secondsLeft = java.time.Duration.between(java.time.LocalDateTime.now(), travel.getEndTime()).getSeconds();
+        if (secondsLeft > 0) {
+            System.out.println("Manzilga yetib borishga: "+secondsLeft+" soniya qoldi.");
+        } else {
+            System.out.println("Manzilga yetib keldingiz");
+        }
+        System.out.println("------------------------------------------");
     }
 
     private static void travel() {
@@ -163,6 +208,14 @@ public class TaxiManagementSystem {
         int choosenDriverNumber = getMenuNumberInSafeWay("Bo'sh bo'lgan haydovchini birini tanlang: ");
          User chosenDriver = availableDrivers.get(choosenDriverNumber - 1);
 
+         // random vaqt berish
+        int randomMinutes = new java.util.Random().nextInt(5) + 1;
+        int durationInSeconds = randomMinutes * 60;
+
+        // Narxni hisoblash
+        BigDecimal farePerSecond = chosenDriver.getCar().getCarClass().getFarePerSecond();
+        BigDecimal totalFare = farePerSecond.multiply(BigDecimal.valueOf(durationInSeconds));
+
          // Travel yaratish
         Travel newTravel = new Travel();
         newTravel.setFrom(fromCity);
@@ -171,8 +224,14 @@ public class TaxiManagementSystem {
         newTravel.setTraveler(currentUser);
         newTravel.setStatus(TravelStatus.IN_PROGRESS);
 
+        newTravel.setTotalFare(totalFare);
+        newTravel.setEndTime(java.time.LocalDateTime.now().plusSeconds(durationInSeconds));
+
         // Travelni qo'shish va backend bilan bog'lash
         travelService.create(newTravel);
+
+        System.out.println("Sayohat davomiyligi: "+randomMinutes+" daqiqa");
+        System.out.println("Sayohat narxi: "+totalFare);
 
     }
 
@@ -368,7 +427,23 @@ public class TaxiManagementSystem {
     }
 
     private static void travelHistory() {
+        System.out.println("------------------------------------------");
+        System.out.println("|           SAYOHATLAR TARIXI            |");
+        System.out.println("------------------------------------------");
 
+        //malumotni oldim
+        ArrayList<Travel> history = travelService.getTravelHistoryByUserId(currentUser.getId());
+
+        if (history == null || history.isEmpty()) {
+            System.out.println("Sizda hali tugallangan sayohatlar mavjud emas");
+        } else {
+            for (Travel t : history) {
+                System.out.println("Yo'nalish: "+t.getFrom().getName()+" -> "+t.getTo().getName());
+                System.out.println("Holat: "+t.getStatus());
+                System.out.println("Narx: "+t.getTotalFare());
+                System.out.println("------------------------------------------");
+            }
+        }
     }
 
     private static void allUsers() {
@@ -532,6 +607,36 @@ public class TaxiManagementSystem {
         System.out.println("5. City nomini o'zgartirish");
         System.out.println("0. Back");
         System.out.println();
+    }
+    // AI yordamida vaqt real bo`lishi va hohlagan menuda ekranga tugaganligi haqida habar berish uchun qo`shdim
+    private static void startTravelMonitor() {
+        Thread monitor = new Thread(() -> {
+            while (true) {
+                try {
+                    Thread.sleep(1000);
+
+                    if (currentUser != null) {
+                        Travel currentTravel = travelService.getOngoingTravelByUserId(currentUser.getId());
+
+                        if (currentTravel != null && java.time.LocalDateTime.now().isAfter(currentTravel.getEndTime())) {
+
+                            currentTravel.setStatus(TravelStatus.SUCCESSFUL);
+
+                            travelService.processPayment(currentTravel);
+
+                            currentTravel.getDriver().setAvailable(true);
+                            currentTravel.getTraveler().setAvailable(true);
+
+                            System.out.println("Sayohat muvaffaqiyatli yakunlandi!");
+                        }
+                    }
+                } catch (InterruptedException e) {
+                    break;
+                }
+            }
+        });
+        monitor.setDaemon(true);
+        monitor.start();
     }
 }
 

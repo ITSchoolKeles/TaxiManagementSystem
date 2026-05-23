@@ -1,7 +1,13 @@
 package interfaces;
 
 import classes.Travel;
+import java.util.ArrayList;
+import java.util.UUID;
 
-public interface TravelService{
+public interface TravelService {
     void create(Travel travel);
+    Travel getOngoingTravelByUserId(UUID userId);
+    ArrayList<Travel> getTravelHistoryByUserId(UUID userId);
+    void cancelTravel(UUID travelId);
+    void processPayment(Travel travel);
 }
