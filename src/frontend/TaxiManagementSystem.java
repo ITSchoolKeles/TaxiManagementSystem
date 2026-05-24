@@ -144,7 +144,7 @@ public class TaxiManagementSystem {
     private static void addBalance() {
         System.out.println("------------------------------------------");
         System.out.print("Hisobingizni to'ldirmoqchi bo'lgan summani kiriting -> ");
-        int balanceNumber = textScanner.nextInt();
+        double balanceNumber = numberScanner.nextDouble();
 
         try {
             BigDecimal summa = new BigDecimal(balanceNumber);
