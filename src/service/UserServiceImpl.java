@@ -56,4 +56,16 @@ public class UserServiceImpl  implements UserService {
         BigDecimal currentBalance = user.getBalance();
         user.setBalance(currentBalance.add(amount));
     }
+
+    @Override
+    public ArrayList<User> getUserByTypes(UserType userType) {
+        ArrayList<User> usersByType = new ArrayList<>();
+        for (User user : userDb) {
+            if(user.getUserType().equals(userType)){
+                usersByType.add(user);
+            }
+        }
+        return usersByType;
+    }
+
 }

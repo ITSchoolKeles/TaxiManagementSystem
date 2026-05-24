@@ -28,7 +28,7 @@ public class TravelServiceImpl implements TravelService {
     @Override
     public Travel getOngoingTravelByUserId(UUID userId) {
         for (Travel travel : travelsDb) {
-            if (travel.getTraveler().getId().equals(userId) && travel.getStatus() == TravelStatus.IN_PROGRESS) {
+            if ((travel.getTraveler().getId().equals(userId) || travel.getDriver().getId().equals(userId)) && travel.getStatus() == TravelStatus.IN_PROGRESS) {
                 return travel;
             }
         }
@@ -44,6 +44,37 @@ public class TravelServiceImpl implements TravelService {
             }
         }
         return history;
+    }
+
+    @Override
+    public ArrayList<Travel> getAllTravels() {
+        ArrayList<Travel> allTravels = new ArrayList<>();
+        for(Travel travel : travelsDb) {
+            if(!travel.getStatus().equals(TravelStatus.IN_PROGRESS)) {
+                allTravels.add(travel);
+            }
+        }
+        return allTravels;
+    }
+
+    @Override
+    public ArrayList<Travel> getTravelsByDriverId(UUID driverId) {
+        ArrayList<Travel> driverTravels = new ArrayList<>();
+
+        for (Travel travel : travelsDb) {
+            if(travel.getDriver().getId().equals(driverId) && travel.getStatus() != TravelStatus.IN_PROGRESS) {
+                driverTravels.add(travel);
+            }
+        }
+        return driverTravels;
+    }
+
+    @Override
+    public ArrayList<Travel> getDriversTravel() {
+        ArrayList<Travel> allDriverTravels = new ArrayList<>();
+        for (Travel travel : travelsDb) {
+
+        }
     }
 
     @Override

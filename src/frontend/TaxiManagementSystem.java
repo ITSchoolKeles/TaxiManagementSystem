@@ -30,23 +30,7 @@ public class TaxiManagementSystem {
     private static User currentUser = null;
 
     public static void main(String[] args) {
-        // 1. Authentification ==> register/ login
-        // Dashboards ==> admin, user, driver
-        // Admin Dashboard ==>
-        // Region and City management, travel history, driverHistory, userHistory, profile
 
-        // User Dashboard ==> travel, history, balanceManagement,profil
-
-        // Driver Dashboard ==> history, calculateBalance, profil
-
-
-        // Register -->
-        // 1. ROLE
-
-        // USER --> fullName, phoneNumber,password
-        // DRIVER --> fullName, phoneNumber, password, Car car
-
-        // Login --> phoneNumber password
 
 
         while (true) {
@@ -90,7 +74,6 @@ public class TaxiManagementSystem {
     }
 
     private static void userDashboard() {
-
         displayUserDashboardMenu();
     }
 
@@ -132,13 +115,32 @@ public class TaxiManagementSystem {
             int balanceMenuNumber = getMenuNumberInSafeWay("Balance management menu raqamini kiriting");
             switch (balanceMenuNumber) {
                 case 1 -> showBalance();
-                case 2 -> addBalance();
+                case 2 -> {
+                    if (currentUser.getUserType().equals(UserType.USER))    addBalance();
+                    else if(currentUser.getUserType().equals(UserType.DRIVER)) reportBalance();
+                }
                 case 3 -> {
                     isInBalance = false;
                 }
             }
         }
 
+    }
+
+    private static void reportBalance() {
+        ArrayList<Travel> travelsByDriverId = travelService.getTravelsByDriverId(currentUser.getId());
+        if (travelsByDriverId.isEmpty()) {
+            System.out.println("Hozirga qadar sayohatlaringiz mavjud emas");
+            return;
+        }
+        BigDecimal totalEarnings = BigDecimal.ZERO;
+        for (Travel travel : travelsByDriverId) {
+            System.out.println(travel.getFrom().getName() + " -> " + travel.getTo().getName() + " | Yo'lovchi: " + travel.getTraveler().getFullName()
+             + "Narx: " + travel.getTotalFare() + " Davomiylik " + Duration.between(travel.getStartTime(), travel.getEndTime()).getSeconds() + " sekund");
+            totalEarnings = totalEarnings.add(travel.getTotalFare());
+        }
+        System.out.println("------------------------------");
+        System.out.println("Jami daromadingiz: " + totalEarnings);
     }
 
     private static void addBalance() {
@@ -291,14 +293,46 @@ public class TaxiManagementSystem {
         newTravel.setTraveler(currentUser);
         newTravel.setStatus(TravelStatus.IN_PROGRESS);
 
-
-        // Travelni qo'shish va backend bilan bog'lash
         travelService.create(newTravel);
 
     }
 
     private static void driverDashboard() {
+      boolean isBack = true;
+      while(isBack){
+          displayDriverDashboardMenu();
+          int getDriverDashboardMenuNumber = getMenuNumberInSafeWay("Driver dashboard menu raqamini kiriting: ");
+          switch (getDriverDashboardMenuNumber) {
+              case 1 -> {
+                    ongoingTravel();
+              }
+              case 2 -> {
+                  driverHistory();
+              }
+              case 3 -> {
+                  balanceManagement();
+              }
+              case 4 -> {
+                  profile();
+              }
+              case 0 -> {
+                    isBack = false;
+              }
+          }
+      }
 
+    }
+    public static void displayDriverDashboardMenu(){
+        System.out.println("------------------------------------------");
+        System.out.println("|       Driver Dashboard menusiga xushkelibsiz       |");
+        System.out.println("------------------------------------------");
+
+        System.out.println("1. Davom etayotgan sayohatlar");
+        System.out.println("2. Sayohat tarixi"); //task 1 IN PROGRESS
+        System.out.println("3. Balansni boshqarish va hisobot"); //task 2 INPROGRESS
+        System.out.println("4. Profil");
+        System.out.println("0. Ortqa qaytish");
+        System.out.println();
     }
 
     public static void register() {
@@ -485,7 +519,8 @@ public class TaxiManagementSystem {
     }
 
     private static void userHistory() {
-
+      // todo birinchi Userlar ni ko'ratish kerak
+        //todo Tanlangan userning sayohat tarixini ko'rsatish kerak
     }
 
     private static void travelHistory() {
@@ -493,19 +528,19 @@ public class TaxiManagementSystem {
         System.out.println("|           SAYOHATLAR TARIXI            |");
         System.out.println("------------------------------------------");
 
-        //malumotni oldim
-        ArrayList<Travel> history = travelService.getTravelHistoryByUserId(currentUser.getId());
+        // INPROGRESS bo'lmagan barcha sayohatlar
+        ArrayList<Travel> allTravels = null;
+        switch (currentUser.getUserType()) {
+            case ADMIN -> allTravels = travelService.getAllTravels();
+            case USER -> allTravels = travelService.getTravelHistoryByUserId(currentUser.getId());
 
-        if (history == null || history.isEmpty()) {
-            System.out.println("Sizda hali tugallangan sayohatlar mavjud emas");
-        } else {
-            for (Travel t : history) {
-                System.out.println("Yo'nalish: "+t.getFrom().getName()+" -> "+t.getTo().getName());
-                System.out.println("Holat: "+t.getStatus());
-                System.out.println("Narx: "+t.getTotalFare());
-                System.out.println("------------------------------------------");
-            }
         }
+        if(allTravels != null && allTravels.isEmpty()){
+            System.out.println("Hozirga qadar tugallangan sayohatlar mavjud emas");
+            return;
+        }
+        displayTravels(allTravels);
+
     }
 
     private static void allUsers() {
@@ -524,7 +559,32 @@ public class TaxiManagementSystem {
     }
 
     private static void driverHistory() {
+        if(currentUser.getUserType().equals(UserType.ADMIN)){
+            ArrayList<User> getAllDrivers = userService.getUserByTypes(UserType.DRIVER);
 
+            for (int i = 0; i < getAllDrivers.size(); i++) {
+                System.out.println((i + 1) + ". " + getAllDrivers.get(i).getFullName() + " - " + getAllDrivers.get(i).getCar());
+            }
+            int getDriver = getMenuNumberInSafeWay("Driverlar orasidan birini tanlang: ");
+            User driver = getAllDrivers.get(getDriver -1);
+
+            ArrayList<Travel> travelsByDriverId = travelService.getTravelsByDriverId(driver.getId());
+            displayTravels(travelsByDriverId);
+            // Tanlaydi
+        }
+        else if(currentUser.getUserType().equals(UserType.DRIVER)){
+            ArrayList<Travel> travelsByDriverId = travelService.getTravelsByDriverId(currentUser.getId());
+            displayTravels(travelsByDriverId);
+        }
+    }
+
+    private static void displayTravels(ArrayList<Travel> travelsByDriverId) {
+        for (int i = 0; i < travelsByDriverId.size(); i++) {
+            System.out.println((i + 1) + ". " + travelsByDriverId.get(i).getFrom().getName() + " -> " +
+                    travelsByDriverId.get(i).getTo().getName() + " | Haydovchi: " + travelsByDriverId.get(i).getDriver().getFullName() +
+                    " | Yo'lovchi: " + travelsByDriverId.get(i).getTraveler().getFullName() + " | Holat: " + travelsByDriverId.get(i).getStatus() +
+                    " | Narx: " + travelsByDriverId.get(i).getTotalFare());
+        }
     }
 
     private static void regionAndCity() {
