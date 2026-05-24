@@ -103,4 +103,19 @@ public class Travel {
     public void setTo(City to) {
         this.to = to;
     }
+
+    @Override
+    public String toString() {
+        return "Travel{" +
+                "id=" + id +
+                ", from=" + (from != null ? from.getName() : "Noma'lum") +
+                ", to=" + (to != null ? to.getName() : "Noma'lum") +
+                ", driver=" + (driver != null ? driver.getFullName() : "Noma'lum") +
+                ", traveler=" + (traveler != null ? traveler.getFullName() : "Noma'lum") +
+                ", startTime=" + startTime +
+                ", endTime=" + (endTime != null ? endTime : "Tugallanmagan") +
+                ", status=" + status +
+                ", totalFare=" + (totalFare != null ? totalFare : "0 (Bekor qilingan)") +
+                '}';
+    }
 }

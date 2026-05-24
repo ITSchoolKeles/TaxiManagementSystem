@@ -3,6 +3,7 @@ package service;
 import classes.User;
 import enums.Car;
 import enums.UserType;
+import exceptions.InvalidInputException;
 import interfaces.UserService;
 
 import java.math.BigDecimal;
@@ -44,5 +45,15 @@ public class UserServiceImpl  implements UserService {
             }
         }
         return availableDrivers;
+    }
+
+    @Override
+    public void addBalance(User user, BigDecimal amount) {
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new InvalidInputException("Kiritilgan summa 0 dan katta bo'lishi kerak.");
+        }
+
+        BigDecimal currentBalance = user.getBalance();
+        user.setBalance(currentBalance.add(amount));
     }
 }

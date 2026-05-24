@@ -107,6 +107,7 @@ public class TaxiManagementSystem {
             System.out.println("4. Balansni boshqarish");
             System.out.println("5. Profil");
             System.out.println("0. Ortqa qaytish");
+            System.out.println();
 
             int userMenuNumber = getMenuNumberInSafeWay("User dashboard menu raqamini kiriting");
 
@@ -125,16 +126,66 @@ public class TaxiManagementSystem {
     }
 
     private static void balanceManagement() {
+        boolean isInBalance = true;
+        while (isInBalance) {
+            balanceManagementDhasboard();
+            int balanceMenuNumber = getMenuNumberInSafeWay("Balance management menu raqamini kiriting");
+            switch (balanceMenuNumber) {
+                case 1 -> showBalance();
+                case 2 -> addBalance();
+                case 3 -> {
+                    isInBalance = false;
+                }
+            }
+        }
+
+    }
+
+    private static void addBalance() {
+        System.out.println("------------------------------------------");
+        System.out.print("Hisobingizni to'ldirmoqchi bo'lgan summani kiriting -> ");
+        double balanceNumber = numberScanner.nextDouble();
+
+        try {
+            BigDecimal summa = new BigDecimal(balanceNumber);
+
+            userService.addBalance(currentUser, summa);
+            System.out.println();
+            System.out.println("Hisobingiz muvaffaqiyatli to'ldirildi!");
+            System.out.println("Hozir hisobingizda: "+currentUser.getBalance()+" pul bor");
+        } catch (InvalidInputException e) {
+            System.err.println(e.getMessage());
+        }
+    }
+
+    private static void showBalance() {
+        System.out.println("------------------------------------------");
+        System.out.println();
+        System.out.println("Hisobingizda: "+currentUser.getBalance()+" pul bor");
+        System.out.println();
+    }
+
+    private static void balanceManagementDhasboard() {
+        System.out.println("------------------------------------------");
+        System.out.println("|       Balansni boshqarish menusi       |");
+        System.out.println("------------------------------------------");
+        System.out.println();
+        System.out.println("1. Balansni ko`rish");
+        System.out.println("2. Balansni to`ldirish");
+        System.out.println("3. Orqaga qaytish");
+        System.out.println();
     }
 
     private static void displayOngoingTravelMenu() {
         System.out.println("------------------------------------------");
         System.out.println("|     DAVOM ETAYOTGAN SAYOHAT MENUSI     |");
         System.out.println("------------------------------------------");
+        System.out.println();
         System.out.println("1. Sayohat ma'lumotlarini ko'rish");
-        System.out.println("1. Sayohatni tugatish");
+        System.out.println("2. Sayohatni tugatish");
         System.out.println("3. Sayohatni bekor qilish");
         System.out.println("0. Orqaga qaytish");
+        System.out.println();
     }
 
     private static void ongoingTravel() {
@@ -619,7 +670,6 @@ public class TaxiManagementSystem {
         System.out.println("0. Back");
         System.out.println();
     }
-    // AI yordamida vaqt real bo`lishi va hohlagan menuda ekranga tugaganligi haqida habar berish uchun qo`shdim
 
 }
 
