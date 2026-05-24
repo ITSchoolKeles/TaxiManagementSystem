@@ -24,7 +24,7 @@ public class AuthServiceImpl implements AuthService {
                 null,
                 "ea1202"
         );
-        User defaulUser = new User(
+        User defaulUser1 = new User(
                 UUID.randomUUID(),
                 "John Doe",
                 "+998771234567",
@@ -33,8 +33,18 @@ public class AuthServiceImpl implements AuthService {
                 null,
                 "ea1202"
         );
+        User defaulUser2 = new User(
+                UUID.randomUUID(),
+                "Akbar",
+                "+998881234567",
+                BigDecimal.valueOf(2000),
+                UserType.USER,
+                null,
+                "ea1202"
+        );
         usersDatabase.add(admin);
-        usersDatabase.add(defaulUser);
+        usersDatabase.add(defaulUser1);
+        usersDatabase.add(defaulUser2);
     }
     @Override
     public User login(String phoneNumber, String password) {
