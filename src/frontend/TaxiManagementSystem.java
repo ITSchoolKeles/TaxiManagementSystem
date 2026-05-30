@@ -16,8 +16,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 
-import static java.awt.SystemColor.info;
-
 public class TaxiManagementSystem {
     private static final Scanner numberScanner = new Scanner(System.in);
     private static final Scanner textScanner = new Scanner(System.in);
@@ -26,7 +24,6 @@ public class TaxiManagementSystem {
     private static final CityService cityService = new CityServiceImpl();
     private static final UserService userService = new UserServiceImpl();
     private static final TravelService travelService = new TravelServiceImpl();
-    private static final ProfileService profileService = new ProfileServiceImpl();
     private static User currentUser = null;
 
     public static void main(String[] args) {
@@ -541,33 +538,56 @@ public class TaxiManagementSystem {
         System.out.println("------------------------------------------");
         System.out.println("         Profile malumotlaringiz");
         System.out.println("------------------------------------------");
-        System.out.println();
-        System.out.println();
         for (int i = 0; i < info.size(); i++) {
             System.out.println((i + 1) + ". " + info.get(i));
         }
         System.out.println("------------------------------------------");
 
         int choice = getMenuNumberInSafeWay("O'zgartirmoqchi bo'lgan menu raqamini kiriting");
+        if (choice < 1 || choice > info.size()) {
+            System.out.println("Noto'g'ri tanlov!");
+            return;
+        }
 
-        String infoName = info.get(choice -1);
+        String infoName = info.get(choice - 1);
         String yangiMalumot = "";
 
         if (infoName.equals("Mashina")) {
             Car car = chooseCar();
             yangiMalumot = car.name();
         } else {
-            System.out.print("Yangi "+infoName+" kiriting -> ");
+            System.out.print("Yangi " + infoName + " kiriting -> ");
             yangiMalumot = textScanner.nextLine();
         }
 
-        profileService.editProfile(currentUser.getId(), infoName,  yangiMalumot);
+        boolean isUpdated = userService.editProfile(currentUser.getId(), infoName, yangiMalumot);
+
+        if (isUpdated) {
+            System.out.println("Ma'lumotlar muvaffaqiyatli yangilandi");
+        } else {
+            System.out.println("Xatolik yuz berdi: Ma'lumot yangilanmadi");
+        }
     }
 
     private static void showProfile() {
+        User user = userService.showProfile(currentUser.getId());
+
+        if (user == null) {
+            System.out.println("Foydalanuvchi topilmadi.");
+            return;
+        }
+
         System.out.println("------------------------------------------");
-        profileService.showProfile(currentUser.getId());
-        System.out.println();
+        System.out.println("|             PROFIL MA'LUMOTI           |");
+        System.out.println("------------------------------------------");
+        System.out.println("Ism familya: " + user.getFullName());
+        System.out.println("Tel: " + user.getPhoneNumber());
+        System.out.println("Parol: " + user.getPassword());
+
+        if (user.getUserType() == UserType.DRIVER) {
+            System.out.println("Mashina: " + user.getCar());
+        }
+        System.out.println("------------------------------------------");
     }
 
     private static void displayProfile() {
