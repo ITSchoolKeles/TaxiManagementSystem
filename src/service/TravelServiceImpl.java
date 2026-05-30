@@ -73,8 +73,10 @@ public class TravelServiceImpl implements TravelService {
     public ArrayList<Travel> getDriversTravel() {
         ArrayList<Travel> allDriverTravels = new ArrayList<>();
         for (Travel travel : travelsDb) {
-
+            if (travel.getStatus() != TravelStatus.IN_PROGRESS)
+                allDriverTravels.add(travel);
         }
+        return allDriverTravels;
     }
 
     @Override

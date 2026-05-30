@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.UUID;
 
+import static utils.Database.usersDb;
+
 public class UserServiceImpl  implements UserService {
     private final ArrayList<User> userDb = new ArrayList<>();
 
@@ -68,4 +70,32 @@ public class UserServiceImpl  implements UserService {
         return usersByType;
     }
 
+    @Override
+    public User showProfile(UUID userId) {
+        for (User user : usersDb) {
+            if (user.getId().equals(userId)) {
+                return user;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public boolean editProfile(UUID userId, String fieldName, String yangiMalumot) {
+        for (User user : usersDb) {
+            if (user.getId().equals(userId)) {
+                if (fieldName.equals("Ism-familiya")) {
+                    user.setFullName(yangiMalumot);
+                } else if (fieldName.equals("Telefon raqam")) {
+                    user.setPhoneNumber(yangiMalumot);
+                } else if (fieldName.equals("Parol")) {
+                    user.setPassword(yangiMalumot);
+                } else if (fieldName.equals("Mashina")) {
+                    user.setCar(enums.Car.valueOf(yangiMalumot));
+                }
+                return true;
+            }
+        }
+        return false;
+    }
 }

@@ -14,10 +14,7 @@ import service.*;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.InputMismatchException;
-import java.util.Scanner;
-import java.util.UUID;
+import java.util.*;
 
 public class TaxiManagementSystem {
     private static final Scanner numberScanner = new Scanner(System.in);
@@ -119,7 +116,7 @@ public class TaxiManagementSystem {
                     if (currentUser.getUserType().equals(UserType.USER))    addBalance();
                     else if(currentUser.getUserType().equals(UserType.DRIVER)) reportBalance();
                 }
-                case 3 -> {
+                case 0 -> { // case 3 qilingan ekan konsolda esa 0 so`ralgan
                     isInBalance = false;
                 }
             }
@@ -516,11 +513,130 @@ public class TaxiManagementSystem {
     }
 
     private static void profile() {
+        boolean isProfile = true;
+        while (isProfile) {
+            displayProfile();
+            int profileNumber = getMenuNumberInSafeWay("Profile menu raqamini kiriting");
+
+            switch (profileNumber){
+                case 1 -> showProfile();
+                case 2 -> editProfile();
+                case 0 -> isProfile = false;
+            }
+        }
+    }
+
+    private static void editProfile() {
+        ArrayList<String> info = new ArrayList<>();
+        info.add("Ism-familiya");
+        info.add("Telefon raqam");
+        info.add("Parol");
+        if (currentUser.getUserType() == UserType.DRIVER) {
+            info.add("Mashina");
+        }
+
+        System.out.println("------------------------------------------");
+        System.out.println("         Profile malumotlaringiz");
+        System.out.println("------------------------------------------");
+        for (int i = 0; i < info.size(); i++) {
+            System.out.println((i + 1) + ". " + info.get(i));
+        }
+        System.out.println("------------------------------------------");
+
+        int choice = getMenuNumberInSafeWay("O'zgartirmoqchi bo'lgan menu raqamini kiriting");
+        if (choice < 1 || choice > info.size()) {
+            System.out.println("Noto'g'ri tanlov!");
+            return;
+        }
+
+        String infoName = info.get(choice - 1);
+        String yangiMalumot = "";
+
+        if (infoName.equals("Mashina")) {
+            Car car = chooseCar();
+            yangiMalumot = car.name();
+        } else {
+            System.out.print("Yangi " + infoName + " kiriting -> ");
+            yangiMalumot = textScanner.nextLine();
+        }
+
+        boolean isUpdated = userService.editProfile(currentUser.getId(), infoName, yangiMalumot);
+
+        if (isUpdated) {
+            System.out.println("Ma'lumotlar muvaffaqiyatli yangilandi");
+        } else {
+            System.out.println("Xatolik yuz berdi: Ma'lumot yangilanmadi");
+        }
+    }
+
+    private static void showProfile() {
+        User user = userService.showProfile(currentUser.getId());
+
+        if (user == null) {
+            System.out.println("Foydalanuvchi topilmadi.");
+            return;
+        }
+
+        System.out.println("------------------------------------------");
+        System.out.println("|             PROFIL MA'LUMOTI           |");
+        System.out.println("------------------------------------------");
+        System.out.println("Ism familya: " + user.getFullName());
+        System.out.println("Tel: " + user.getPhoneNumber());
+        System.out.println("Parol: " + user.getPassword());
+
+        if (user.getUserType() == UserType.DRIVER) {
+            System.out.println("Mashina: " + user.getCar());
+        }
+        System.out.println("------------------------------------------");
+    }
+
+    private static void displayProfile() {
+        System.out.println("------------------------------------------");
+        System.out.println("|           Profile Dashboard            |");
+        System.out.println("------------------------------------------");
+        System.out.println();
+        System.out.println("1. Profilni ko`rish");
+        System.out.println("2. Profilni o`zgartirish");
+        System.out.println("0. orqaga qaytish");
+        System.out.println();
     }
 
     private static void userHistory() {
-      // todo birinchi Userlar ni ko'ratish kerak
-        //todo Tanlangan userning sayohat tarixini ko'rsatish kerak
+        ArrayList<User> users = authService.getUsers();
+
+        if (users.isEmpty()) {
+            System.out.println("Tizimda foydalanuvchi yoki haydovchi yo'q");
+            return;
+        }
+        System.out.println("---  Barcha Userlar ---");
+        for (int i = 0; i < users.size(); i++) {
+            User u = users.get(i);
+            System.out.println((i + 1) + ". "+u.getFullName()+" (Tel: " + u.getPhoneNumber() + ")");
+        }
+        System.out.println("---------------------------------");
+        int choiceHistory = getMenuNumberInSafeWay("Tarixni ko'rish uchun raqam tanlang");
+        User sUser = users.get(choiceHistory -1);
+        ArrayList<Travel> history = travelService.getTravelHistoryByUserId(sUser.getId());
+
+        System.out.println("=================================================================");
+        System.out.println("   "+sUser.getFullName()+" ning sayohatlar tarixi:");
+        System.out.println("=================================================================");
+
+        if (history.isEmpty()) {
+            System.out.println("Ushbu foydalanuvchi hali biror marta sayohat qilmagan.");
+            System.out.println("=================================================================");
+            return;
+        }
+
+        for (int i = 0; i < history.size(); i++) {
+            Travel travel = history.get(i);
+            System.out.println((i + 1) + ". Yo'nalish: " + travel.getFrom().getName() + " -> " + travel.getTo().getName());
+            System.out.println("   Driver: " + travel.getDriver().getFullName() + " (" + travel.getDriver().getCar() + ")");
+            System.out.println("   Yo'lovchi: " + travel.getTraveler().getFullName());
+            System.out.println("   Yo'l haqi: " + travel.getTotalFare());
+            System.out.println("   Holati: " + travel.getStatus());
+            System.out.println("-----------------------------------------------------------------");
+        }
     }
 
     private static void travelHistory() {
@@ -569,12 +685,20 @@ public class TaxiManagementSystem {
             User driver = getAllDrivers.get(getDriver -1);
 
             ArrayList<Travel> travelsByDriverId = travelService.getTravelsByDriverId(driver.getId());
-            displayTravels(travelsByDriverId);
+            if (travelsByDriverId.isEmpty()) {
+                System.out.println("Hozirga qadar tugallangan sayohatlar mavjud emas");
+            } else {
+                displayTravels(travelsByDriverId);
+            }
             // Tanlaydi
         }
         else if(currentUser.getUserType().equals(UserType.DRIVER)){
             ArrayList<Travel> travelsByDriverId = travelService.getTravelsByDriverId(currentUser.getId());
-            displayTravels(travelsByDriverId);
+            if (travelsByDriverId.isEmpty()) {
+                System.out.println("Hozirga qadar tugallangan sayohatlar mavjud emas");
+            } else {
+                displayTravels(travelsByDriverId);
+            }
         }
     }
 
@@ -732,6 +856,3 @@ public class TaxiManagementSystem {
     }
 
 }
-
-
-
